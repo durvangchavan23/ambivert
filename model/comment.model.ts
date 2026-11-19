@@ -12,7 +12,6 @@ export interface IComment {
     tweet?: Types.ObjectId | null;
     post?: Types.ObjectId | null;
     parentComment?: Types.ObjectId | null;
-    replyTo?: Types.ObjectId | null;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -70,12 +69,6 @@ const commentSchema = new Schema<IComment>(
             ref: "Comment",
             default: null,
         },
-
-        replyTo: {
-            type: Schema.Types.ObjectId,
-            ref: "User",
-            default: null,
-        },
     },
     {
         timestamps: true,
@@ -100,17 +93,6 @@ commentSchema.pre("validate", function () {
         this.invalidate(
             "text",
             "A comment must contain text, an image, or both."
-        );
-    }
-
-    // Parent and replyTo must either both exist or both be null
-    const hasParent = this.parentComment != null;
-    const hasReplyTo = this.replyTo != null;
-
-    if (hasParent !== hasReplyTo) {
-        this.invalidate(
-            "parentComment",
-            "A reply must have both a parent comment and a replyTo user."
         );
     }
 });

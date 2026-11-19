@@ -39,13 +39,12 @@ const likeSchema = new Schema<ILike>(
 
 // Exactly one content reference must exist
 likeSchema.pre("validate", function () {
-    const hasTweet = this.tweet != null;
-    const hasPost = this.post != null;
+    const refs = [this.tweet, this.post, this.comment].filter((ref) => ref != null);
 
-    if (hasTweet === hasPost) {
+    if (refs.length !== 1) {
         this.invalidate(
             "tweet",
-            "A like must reference exactly one tweet or post."
+            "A like must reference exactly one of tweet, post or comment."
         );
     }
 });
