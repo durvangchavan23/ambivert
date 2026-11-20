@@ -145,11 +145,19 @@ postSchema.pre("validate", function () {
     }
 });
 
+// Fetch all posts, newest first
+postSchema.index({
+    createdAt: -1,
+    _id: -1,
+});
+
 postSchema.index({
     author: 1,
     createdAt: -1,
     _id: -1,
 });
+
+
 
 const Post: Model<IPost> =
     mongoose.models.Post ||
