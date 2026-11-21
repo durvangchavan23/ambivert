@@ -63,6 +63,12 @@ const tweetSchema = new Schema<ITweet>(
     }
 );
 
+// Fetch all tweets, newest first
+tweetSchema.index({
+    createdAt: -1,
+    _id: -1,
+});
+
 // Retrieve a user's tweets in latest-first order
 tweetSchema.index({
     author: 1,
