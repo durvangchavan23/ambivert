@@ -8,6 +8,7 @@ import Follow from "@/model/follow.model";
 import Post from "@/model/post.model";
 import Like from "@/model/like.model";
 import Comment from "@/model/comment.model";
+import PlaylistItem from "@/model/playlistItem.model";
 
 const POSTS_LIMIT = 20;
 
@@ -27,6 +28,7 @@ type PostItem = {
     likesCount: number;
     commentsCount: number;
     isLiked: boolean;
+    isSaved: boolean;
 };
 
 type ProfileResult = {
@@ -91,17 +93,28 @@ export async function GET(
             },
         ];
 
-        // did the current user like each post
+        // did the current user like and save each post (saved in any playlist)
         if (viewerId) {
-            postsPipeline.push({
-                $lookup: {
-                    from: Like.collection.name,
-                    localField: "_id",
-                    foreignField: "post",
-                    pipeline: [{ $match: { user: viewerId } }, { $limit: 1 }],
-                    as: "myLike",
+            postsPipeline.push(
+                {
+                    $lookup: {
+                        from: Like.collection.name,
+                        localField: "_id",
+                        foreignField: "post",
+                        pipeline: [{ $match: { user: viewerId } }, { $limit: 1 }],
+                        as: "myLike",
+                    },
                 },
-            });
+                {
+                    $lookup: {
+                        from: PlaylistItem.collection.name,
+                        localField: "_id",
+                        foreignField: "post",
+                        pipeline: [{ $match: { owner: viewerId } }, { $limit: 1 }],
+                        as: "mySave",
+                    },
+                }
+            );
         }
 
         postsPipeline.push({
@@ -124,6 +137,7 @@ export async function GET(
                 likesCount: { $ifNull: [{ $first: "$likes.count" }, 0] },
                 commentsCount: { $ifNull: [{ $first: "$comments.count" }, 0] },
                 isLiked: { $gt: [{ $size: { $ifNull: ["$myLike", []] } }, 0] },
+                isSaved: { $gt: [{ $size: { $ifNull: ["$mySave", []] } }, 0] },
             },
         });
 

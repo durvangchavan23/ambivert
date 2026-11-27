@@ -8,6 +8,7 @@ import User from "@/model/user.model";
 import Like from "@/model/like.model";
 import Comment from "@/model/comment.model";
 import Follow from "@/model/follow.model";
+import PlaylistItem from "@/model/playlistItem.model";
 
 const postIdSchema = z
     .string()
@@ -27,6 +28,7 @@ type PostResult = {
     commentsCount: number;
     isLiked: boolean;
     isFollowing: boolean;
+    isSaved: boolean;
 };
 
 export async function GET(
@@ -79,7 +81,7 @@ export async function GET(
                     from: Comment.collection.name,
                     localField: "_id",
                     foreignField: "post",
-                    pipeline: [{ $count: "count" }],
+                    pipeline: [{ $match: { parentComment: null } }, { $count: "count" }],
                     as: "comments",
                 },
             },
@@ -102,6 +104,15 @@ export async function GET(
                     foreignField: "following",
                     pipeline: [{ $match: { follower: userObjectId } }, { $limit: 1 }],
                     as: "myFollow",
+                },
+            });
+            pipeline.push({
+                $lookup: {
+                    from: PlaylistItem.collection.name,
+                    localField: "_id",
+                    foreignField: "post",
+                    pipeline: [{ $match: { owner: userObjectId } }, { $limit: 1 }],
+                    as: "mySave",
                 },
             });
         }
@@ -138,6 +149,7 @@ export async function GET(
                 commentsCount: { $ifNull: [{ $first: "$comments.count" }, 0] },
                 isLiked: { $gt: [{ $size: { $ifNull: ["$myLike", []] } }, 0] },
                 isFollowing: { $gt: [{ $size: { $ifNull: ["$myFollow", []] } }, 0] },
+                isSaved: { $gt: [{ $size: { $ifNull: ["$mySave", []] } }, 0] },
             },
         });
 

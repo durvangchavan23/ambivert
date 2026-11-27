@@ -6,6 +6,7 @@ import Tweet from "@/model/tweet.model";
 import Comment from "@/model/comment.model";
 import Like from "@/model/like.model";
 import { deleteImageKitFiles } from "@/lib/deleteImageKitFiles";
+import PlaylistItem from "@/model/playlistItem.model";
 
 const tweetIdSchema = z
     .string()
@@ -75,6 +76,7 @@ export async function DELETE(
             await Comment.deleteMany({ _id: { $in: commentIds } });
         }
         await Like.deleteMany({ tweet: tweet._id });
+        await PlaylistItem.deleteMany({ tweet: tweet._id });
         await Tweet.deleteOne({ _id: tweet._id });
 
         // delete media from ImageKit (best effort, logs on failure)

@@ -1,9 +1,17 @@
-import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/db/db";
 import { loginSchema } from "@/schemas/login";
 import User from "@/model/user.model";
+import NextAuth, { CredentialsSignin } from "next-auth";
+
+
+class AuthError extends CredentialsSignin {
+    constructor(message: string) {
+        super(message);
+        this.code = message;
+    }
+}
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
     session: {
@@ -13,7 +21,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
     pages: {
         signIn: "/sign-in",
-        error: "/auth/error",
     },
 
     providers: [
@@ -36,14 +43,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                     }).select("+password");
 
                     if (!user) {
-                        throw new Error("User not found");
+                        throw new AuthError("User not found");
                     }
 
                     // 3. compare password
                     const isMatch = await bcrypt.compare(password, user.password);
 
                     if (!isMatch) {
-                        throw new Error("Invalid credentials");
+                        throw new AuthError("Invalid credentials");
                     }
 
                     return {
@@ -54,6 +61,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                         role: user.role,
                     };
                 } catch (error) {
+                    if (error instanceof CredentialsSignin) {
+                        throw error;
+                    }
                     console.error("authorize error:", error);
                     return null;
                 }

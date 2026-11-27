@@ -5,6 +5,7 @@ import { auth } from "../../auth/[...nextauth]/option";
 import dbConnect from "@/db/db";
 import Tweet from "@/model/tweet.model";
 import User from "@/model/user.model";
+import { createTweetSchema } from "@/schemas/tweet/createTweet";
 
 const DUPLICATE_WINDOW_MS = 10 * 1000;
 
@@ -12,26 +13,6 @@ const imageKitUrl = process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT?.replace(/\/+$
 
 const isImageKitUrl = (url: string) =>
     Boolean(imageKitUrl) && url.startsWith(`${imageKitUrl}/`);
-
-const createTweetSchema = z.object({
-    content: z
-        .string()
-        .trim()
-        .min(1, "Tweet cannot be empty")
-        .max(280, "Tweet must be at most 280 characters"),
-    media: z
-        .object({
-            type: z.enum(["image", "video"], {
-                message: "Media type must be image or video",
-            }),
-            url: z
-                .string()
-                .url("Invalid media url")
-                .refine(isImageKitUrl, "Media must be uploaded to ImageKit"),
-            fileId: z.string().min(1, "Media fileId is required"),
-        })
-        .optional(),
-});
 
 export async function POST(req: NextRequest) {
     try {

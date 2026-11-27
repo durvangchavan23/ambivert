@@ -6,6 +6,7 @@ import Post from "@/model/post.model";
 import Comment from "@/model/comment.model";
 import Like from "@/model/like.model";
 import { deleteImageKitFiles } from "@/lib/deleteImageKitFiles";
+import PlaylistItem from "@/model/playlistItem.model";
 
 const postIdSchema = z
     .string()
@@ -80,6 +81,8 @@ export async function DELETE(
         }
 
         await Like.deleteMany({ post: post._id });
+
+        await PlaylistItem.deleteMany({ post: post._id });
         
         await Post.deleteOne({ _id: post._id });
 

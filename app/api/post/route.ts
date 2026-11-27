@@ -8,6 +8,7 @@ import User from "@/model/user.model";
 import Like from "@/model/like.model";
 import Comment from "@/model/comment.model";
 import Follow from "@/model/follow.model";
+import PlaylistItem from "@/model/playlistItem.model";
 
 const querySchema = z.object({
     limit: z.coerce.number().int().min(1).max(50).default(10),
@@ -32,6 +33,7 @@ type PostResult = {
     commentsCount: number;
     isLiked: boolean;
     isFollowing: boolean;
+    isSaved: boolean;
 };
 
 export async function GET(req: NextRequest) {
@@ -134,6 +136,17 @@ export async function GET(req: NextRequest) {
                     as: "myFollow",
                 },
             });
+
+            // did the current user save each post in any playlist
+            pipeline.push({
+                $lookup: {
+                    from: PlaylistItem.collection.name,
+                    localField: "_id",
+                    foreignField: "post",
+                    pipeline: [{ $match: { owner: userObjectId } }, { $limit: 1 }],
+                    as: "mySave",
+                },
+            });
         }
 
         // final shape of each post
@@ -169,6 +182,7 @@ export async function GET(req: NextRequest) {
                 commentsCount: { $ifNull: [{ $first: "$comments.count" }, 0] },
                 isLiked: { $gt: [{ $size: { $ifNull: ["$myLike", []] } }, 0] },
                 isFollowing: { $gt: [{ $size: { $ifNull: ["$myFollow", []] } }, 0] },
+                isSaved: { $gt: [{ $size: { $ifNull: ["$mySave", []] } }, 0] },
             },
         });
 

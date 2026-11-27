@@ -19,7 +19,8 @@ const tweetMediaSchema = new Schema<ITweetMedia>(
         type: {
             type: String,
             enum: ["image", "video"],
-            required: true,
+            default: "image",
+            // required: true,
         },
 
         url: {

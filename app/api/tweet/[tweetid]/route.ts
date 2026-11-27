@@ -8,6 +8,7 @@ import User from "@/model/user.model";
 import Like from "@/model/like.model";
 import Comment from "@/model/comment.model";
 import Follow from "@/model/follow.model";
+import PlaylistItem from "@/model/playlistItem.model";
 
 const tweetIdSchema = z
     .string()
@@ -23,6 +24,7 @@ type TweetResult = {
     commentsCount: number;
     isLiked: boolean;
     isFollowing: boolean;
+    isSaved: boolean;
 };
 
 export async function GET(
@@ -103,6 +105,17 @@ export async function GET(
                     as: "myFollow",
                 },
             });
+
+            // did the current user save this tweet in any playlist
+            pipeline.push({
+                $lookup: {
+                    from: PlaylistItem.collection.name,
+                    localField: "_id",
+                    foreignField: "tweet",
+                    pipeline: [{ $match: { owner: userObjectId } }, { $limit: 1 }],
+                    as: "mySave",
+                },
+            });
         }
 
         pipeline.push({
@@ -133,6 +146,7 @@ export async function GET(
                 commentsCount: { $ifNull: [{ $first: "$comments.count" }, 0] },
                 isLiked: { $gt: [{ $size: { $ifNull: ["$myLike", []] } }, 0] },
                 isFollowing: { $gt: [{ $size: { $ifNull: ["$myFollow", []] } }, 0] },
+                isSaved: { $gt: [{ $size: { $ifNull: ["$mySave", []] } }, 0] },
             },
         });
 
