@@ -24,6 +24,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 
+import AllCommentsDialog from "@/components/Comment/AllCommentsDialog";
+
 export type TweetResult = {
     id: string;
     content: string;
@@ -102,11 +104,10 @@ export default function TweetCard({
     const [likeLoading, setLikeLoading] = useState(false);
     const [saveLoading, setSaveLoading] = useState(false);
     const [followLoading, setFollowLoading] = useState(false);
+    const [showComments, setShowComments] = useState(false);
 
-    const [selectedTweet, setSelectedTweet] =
-        useState<TweetResult | null>(null);
+    const [commentsCount, setCommentsCount] = useState(tweet.commentsCount);
 
-    const [deleting, setDeleting] = useState(false);
 
     const likeLock = useRef(false);
     const saveLock = useRef(false);
@@ -125,6 +126,10 @@ export default function TweetCard({
         tweet.isSaved,
         tweet.isFollowing,
     ]);
+
+    useEffect(() => {
+        setCommentsCount(tweet.commentsCount);
+    }, [tweet.commentsCount]);
 
     const handleLike = async () => {
         if (!isLoggedIn || likeLock.current) return;
@@ -349,8 +354,8 @@ export default function TweetCard({
                     >
                         <Heart
                             className={`h-6 w-6 transition-colors ${isLiked
-                                    ? "fill-red-500 text-red-500"
-                                    : "text-foreground"
+                                ? "fill-red-500 text-red-500"
+                                : "text-foreground"
                                 }`}
                         />
                     </Button>
@@ -367,12 +372,13 @@ export default function TweetCard({
                         variant="ghost"
                         size="icon"
                         aria-label="Comments"
+                        onClick={() => setShowComments(true)}
                     >
                         <MessageCircle className="h-6 w-6 text-foreground" />
                     </Button>
 
                     <span className="text-sm text-muted-foreground">
-                        {tweet.commentsCount}
+                        {commentsCount}
                     </span>
                 </div>
 
@@ -388,14 +394,27 @@ export default function TweetCard({
                     >
                         <Bookmark
                             className={`h-6 w-6 transition-colors ${isSaved
-                                    ? "fill-current text-foreground"
-                                    : "text-foreground"
+                                ? "fill-current text-foreground"
+                                : "text-foreground"
                                 }`}
                         />
                     </Button>
                 </div>
 
             </div>
+            {showComments && (
+                <AllCommentsDialog
+                    contentType="tweet"
+                    contentId={tweet.id}
+                    onClose={() => setShowComments(false)}
+                    onCommentsCountChange={(change) => {
+                        setCommentsCount((previous) =>
+                            Math.max(0, previous + change)
+                        );
+                    }}
+                />
+            )}
         </article>
+
     );
 }

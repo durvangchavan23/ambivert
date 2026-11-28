@@ -34,9 +34,20 @@ type FileUploadProps = {
     minSizeKB?: number;
     onChange?: (files: UploadedFile[]) => void;
     onBusyChange?: (busy: boolean) => void;
+
+    // New optional props for editing existing media
+    initialFiles?: UploadedFile[];
+    replaceExisting?: boolean;
+    deleteFromStorage?: boolean;
 };
 
-type UploadingFile = { id: string; name: string; progress: number };
+type UploadingFile = {
+    id: string;
+    name: string;
+    progress: number;
+};
+
+const EMPTY_FILES: UploadedFile[] = [];
 
 // asks the server for the upload credentials
 const authenticator = async () => {
@@ -54,23 +65,38 @@ export default function FileUpload({
     minSizeKB,
     onChange,
     onBusyChange,
+    initialFiles = EMPTY_FILES,
+    replaceExisting = false,
+    deleteFromStorage = true,
 }: FileUploadProps) {
-    const [files, setFiles] = useState<UploadedFile[]>([]);
+    const [files, setFiles] = useState<UploadedFile[]>(initialFiles);
     const [uploads, setUploads] = useState<UploadingFile[]>([]);
     const [errors, setErrors] = useState<string[]>([]);
     const [fileToDelete, setFileToDelete] = useState<UploadedFile | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState("");
 
-    // always holds the latest list, because uploads finish at different times
-    const filesRef = useRef<UploadedFile[]>([]);
+    const filesRef = useRef<UploadedFile[]>(initialFiles);
 
     const busy = uploads.length > 0 || deleting;
-    const isFull = files.length >= maxFiles;
+    const isFull = files.length >= maxFiles && !replaceExisting;
+
+    // Sync when a different tweet is loaded for editing
+    useEffect(() => {
+        filesRef.current = initialFiles;
+        setFiles(initialFiles);
+        setErrors([]);
+    }, [initialFiles]);
+
+    const onBusyChangeRef = useRef(onBusyChange);
 
     useEffect(() => {
-        onBusyChange?.(busy);
-    }, [busy, onBusyChange]);
+        onBusyChangeRef.current = onBusyChange;
+    }, [onBusyChange]);
+
+    useEffect(() => {
+        onBusyChangeRef.current?.(busy);
+    }, [busy]);
 
     function updateFiles(next: UploadedFile[]) {
         filesRef.current = next;
@@ -78,7 +104,6 @@ export default function FileUpload({
         onChange?.(next);
     }
 
-    // returns a message when the file is not allowed
     function validate(file: File) {
         const mediaType = file.type.startsWith("image/")
             ? "image"
@@ -112,7 +137,11 @@ export default function FileUpload({
 
     async function uploadOne(file: File) {
         const id = crypto.randomUUID();
-        setUploads((prev) => [...prev, { id, name: file.name, progress: 0 }]);
+
+        setUploads((prev) => [
+            ...prev,
+            { id, name: file.name, progress: 0 },
+        ]);
 
         try {
             const credentials = await authenticator();
@@ -122,25 +151,38 @@ export default function FileUpload({
                 file,
                 fileName: file.name,
                 onProgress: (event) => {
-                    const progress = Math.round((event.loaded / event.total) * 100);
+                    const progress = Math.round(
+                        (event.loaded / event.total) * 100
+                    );
+
                     setUploads((prev) =>
-                        prev.map((item) => (item.id === id ? { ...item, progress } : item))
+                        prev.map((item) =>
+                            item.id === id ? { ...item, progress } : item
+                        )
                     );
                 },
             });
 
-            if (!result.url || !result.fileId) throw new Error("Upload failed");
+            if (!result.url || !result.fileId) {
+                throw new Error("Upload failed");
+            }
 
-            updateFiles([
-                ...filesRef.current,
-                {
-                    url: result.url,
-                    fileId: result.fileId,
-                    type: file.type.startsWith("image/") ? "image" : "video",
-                },
-            ]);
+            const uploadedFile: UploadedFile = {
+                url: result.url,
+                fileId: result.fileId,
+                type: file.type.startsWith("image/") ? "image" : "video",
+            };
+
+            // In edit mode, replace the previous file only after
+            // the new upload has completed successfully.
+            if (replaceExisting && maxFiles === 1) {
+                updateFiles([uploadedFile]);
+            } else {
+                updateFiles([...filesRef.current, uploadedFile]);
+            }
         } catch (error) {
             let message = "Upload failed, please try again";
+
             if (error instanceof ImageKitUploadNetworkError) {
                 message = "Network error, check your connection";
             } else if (error instanceof ImageKitInvalidRequestError) {
@@ -149,6 +191,8 @@ export default function FileUpload({
                 message = "Server error, please try again";
             } else if (error instanceof ImageKitAbortError) {
                 message = "Upload cancelled";
+            } else if (error instanceof Error) {
+                message = error.message;
             }
 
             setErrors((prev) => [...prev, `${file.name}: ${message}`]);
@@ -157,31 +201,45 @@ export default function FileUpload({
         }
     }
 
-    async function handleSelect(event: React.ChangeEvent<HTMLInputElement>) {
+    async function handleSelect(
+        event: React.ChangeEvent<HTMLInputElement>
+    ) {
         const selected = Array.from(event.target.files ?? []);
 
-        // the list is kept in state, so the input is emptied and the same file can be picked again
+        // Allow selecting the same file again
         event.target.value = "";
 
         if (selected.length === 0) return;
 
-        const slotsLeft = maxFiles - filesRef.current.length;
-        if (selected.length > slotsLeft) {
-            setErrors([`You can add only ${slotsLeft} more file${slotsLeft === 1 ? "" : "s"}`]);
+        if (replaceExisting && selected.length > maxFiles) {
+            setErrors([`You can select only ${maxFiles} file`]);
             return;
         }
 
-        // files that are not allowed are skipped, the others start uploading
+        const slotsLeft = maxFiles - filesRef.current.length;
+
+        if (!replaceExisting && selected.length > slotsLeft) {
+            setErrors([
+                `You can add only ${slotsLeft} more file${slotsLeft === 1 ? "" : "s"}`,
+            ]);
+            return;
+        }
+
         const allowed: File[] = [];
         const problems: string[] = [];
 
         for (const file of selected) {
             const problem = validate(file);
-            if (problem) problems.push(`${file.name}: ${problem}`);
-            else allowed.push(file);
+
+            if (problem) {
+                problems.push(`${file.name}: ${problem}`);
+            } else {
+                allowed.push(file);
+            }
         }
 
         setErrors(problems);
+
         await Promise.all(allowed.map(uploadOne));
     }
 
@@ -192,18 +250,39 @@ export default function FileUpload({
         setDeleteError("");
 
         try {
-            const res = await fetch("/api/upload/delete", {
-                method: "DELETE",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ fileId: fileToDelete.fileId }),
-            });
-            const result = await res.json();
-            if (!result.success) throw new Error(result.message);
+            // Existing media is only removed locally in edit mode.
+            // The update API is responsible for deleting the old asset.
+            if (deleteFromStorage) {
+                const res = await fetch("/api/upload/delete", {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        fileId: fileToDelete.fileId,
+                    }),
+                });
 
-            updateFiles(filesRef.current.filter((file) => file.fileId !== fileToDelete.fileId));
+                const result = await res.json();
+
+                if (!res.ok || !result.success) {
+                    throw new Error(
+                        result.message || "Unable to delete file"
+                    );
+                }
+            }
+
+            updateFiles(
+                filesRef.current.filter(
+                    (file) => file.fileId !== fileToDelete.fileId
+                )
+            );
+
             setFileToDelete(null);
         } catch (error) {
-            setDeleteError(error instanceof Error ? error.message : "Something went wrong");
+            setDeleteError(
+                error instanceof Error
+                    ? error.message
+                    : "Something went wrong"
+            );
         } finally {
             setDeleting(false);
         }
@@ -218,7 +297,7 @@ export default function FileUpload({
                         ? "image/*,video/*"
                         : `${type}/*`
                 }
-                multiple={maxFiles > 1}
+                multiple={maxFiles > 1 && !replaceExisting}
                 disabled={busy || isFull}
                 onChange={handleSelect}
                 className="cursor-pointer"
@@ -233,13 +312,17 @@ export default function FileUpload({
                     : `max ${maxSizeMB ?? (type === "image" ? 6 : 101)} MB each`}
             </p>
 
-            {/* status of the files that are uploading */}
             {uploads.map((item) => (
                 <div key={item.id} className="space-y-1">
                     <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="truncate">Uploading {item.name}</span>
-                        <span className="shrink-0 text-muted-foreground">{item.progress}%</span>
+                        <span className="truncate">
+                            Uploading {item.name}
+                        </span>
+                        <span className="shrink-0 text-muted-foreground">
+                            {item.progress}%
+                        </span>
                     </div>
+
                     <Progress value={item.progress} />
                 </div>
             ))}
@@ -252,7 +335,6 @@ export default function FileUpload({
                 </ul>
             )}
 
-            {/* small preview of the uploaded files */}
             {files.length > 0 && (
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                     {files.map((file) => (
@@ -279,7 +361,7 @@ export default function FileUpload({
 
                             <button
                                 type="button"
-                                aria-label="Delete file"
+                                aria-label="Remove file"
                                 disabled={busy}
                                 onClick={() => setFileToDelete(file)}
                                 className="absolute right-1.5 top-1.5 flex size-6 cursor-pointer items-center justify-center rounded-full bg-red-500 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
@@ -291,7 +373,6 @@ export default function FileUpload({
                 </div>
             )}
 
-            {/* delete confirmation */}
             <AlertDialog
                 open={fileToDelete !== null}
                 onOpenChange={(open) => {
@@ -301,17 +382,26 @@ export default function FileUpload({
                     }
                 }}
             >
-                <AlertDialogContent>
+                <AlertDialogContent
+                    className="!bg-white text-black shadow-2xl dark:!bg-neutral-950 dark:text-white"
+                >
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Delete this {fileToDelete?.type}?
+                            Remove this {fileToDelete?.type}?
                         </AlertDialogTitle>
+
                         <AlertDialogDescription>
-                            It will be removed from your upload. This cannot be undone.
+                            {deleteFromStorage
+                                ? "This file will be permanently deleted from your upload."
+                                : "This file will be removed when you save your changes."}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
-                    {deleteError && <p className="text-sm text-red-500">{deleteError}</p>}
+                    {deleteError && (
+                        <p className="text-sm text-red-500">
+                            {deleteError}
+                        </p>
+                    )}
 
                     <AlertDialogFooter>
                         <Button
@@ -321,8 +411,13 @@ export default function FileUpload({
                         >
                             Cancel
                         </Button>
-                        <Button variant="destructive" onClick={confirmDelete} disabled={deleting}>
-                            {deleting ? "Deleting..." : "Delete"}
+
+                        <Button
+                            variant="destructive"
+                            onClick={confirmDelete}
+                            disabled={deleting}
+                        >
+                            {deleting ? "Removing..." : "Remove"}
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
+import TweetUpdateDialog from "@/components/Tweet/TweetUpdateDialog";
 
 import TweetCard, {
   type TweetResult,
@@ -44,6 +45,32 @@ function AllTweetsPage() {
 
   const [deleting, setDeleting] = useState(false);
 
+  const [editingTweet, setEditingTweet] = useState<TweetResult | null>(null);
+  // const [isUpdateDirty, setIsUpdateDirty] = useState(false);
+  // const [isUpdateBusy, setIsUpdateBusy] = useState(false);
+
+  const handleTweetUpdated = (updatedTweet: {
+    id: string;
+    content: string;
+    media: {
+      type: "image" | "video";
+      url: string;
+    } | null;
+    updatedAt: string;
+  }) => {
+    setTweets((previous) =>
+      previous.map((tweet) =>
+        tweet.id === updatedTweet.id
+          ? {
+            ...tweet,
+            content: updatedTweet.content,
+            media: updatedTweet.media,
+          }
+          : tweet
+      )
+    );
+  };
+
   const handleDeleteTweet = async () => {
     if (!selectedTweet || deleting) return;
 
@@ -83,6 +110,8 @@ function AllTweetsPage() {
       setDeleting(false);
     }
   };
+
+  
 
   const loadingRef = useRef(false);
 
@@ -203,6 +232,7 @@ function AllTweetsPage() {
                 key={tweet.id}
                 tweet={tweet}
                 onDelete={setSelectedTweet}
+                onEdit={setEditingTweet}
               />
             ))}
           </div>
@@ -286,6 +316,12 @@ function AllTweetsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <TweetUpdateDialog
+        open={!!editingTweet}
+        tweet={editingTweet}
+        onClose={() => setEditingTweet(null)}
+        onUpdated={handleTweetUpdated}
+      />
     </main>
   );
 }

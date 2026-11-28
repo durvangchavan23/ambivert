@@ -1,4 +1,5 @@
 import SideNavbar from "@/components/Navbar/SideNavbar";
+import TweetUpdate from "@/components/Tweet/TweetUpdate";
 import TweetUpload from "@/components/Tweet/TweetUpload";
 
 export default function Home() {

@@ -5,6 +5,7 @@ import { auth } from "../../../auth/[...nextauth]/option";
 import dbConnect from "@/db/db";
 import Comment from "@/model/comment.model";
 import { deleteImageKitFiles } from "@/lib/deleteImageKitFiles";
+import Like from "@/model/like.model";
 
 const commentIdSchema = z
     .string()
@@ -94,16 +95,72 @@ export async function PATCH(
         if (textChanged) comment.text = text;
         if (imageChanged) comment.image = image ?? null;
 
+        const updatedText = textChanged ? text! : (comment.text ?? "");
+        const updatedImage = imageChanged ? (image ?? null) : comment.image;
+
+        if (!updatedText.trim() && !updatedImage) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "A comment must contain text or an image",
+                },
+                { status: 400 }
+            );
+        }
+
         await comment.save();
 
         if (imageChanged && oldFileId) {
-            await deleteImageKitFiles([oldFileId]);
+            try {
+                await deleteImageKitFiles([oldFileId]);
+            } catch (error) {
+                console.error("Old comment image deletion failed:", error);
+            }
         }
+
+        // Populate the comment author
+        await comment.populate({
+            path: "author",
+            select: "username avatar",
+        });
+
+        const author = comment.author as unknown as {
+            _id: mongoose.Types.ObjectId;
+            username: string;
+            avatar?: {
+                url?: string;
+            } | null;
+        };
+
+        // Get the updated comment's like information
+        const [likesCount, isLiked] = await Promise.all([
+            Like.countDocuments({ comment: comment._id }),
+            Like.exists({
+                comment: comment._id,
+                user: session.user.id,
+            }),
+        ]);
 
         return NextResponse.json({
             success: true,
             message: "Comment updated successfully",
-            data: { comment },
+            data: {
+                comment: {
+                    id: comment._id.toString(),
+                    text: comment.text ?? "",
+                    image: comment.image?.url ?? null,
+                    createdAt: comment.createdAt,
+                    author: author
+                        ? {
+                            id: author._id.toString(),
+                            username: author.username,
+                            avatar: author.avatar?.url ?? null,
+                        }
+                        : null,
+                    likesCount,
+                    isLiked: !!isLiked,
+                },
+            },
         });
     } catch (error) {
         if (error instanceof mongoose.Error.ValidationError) {

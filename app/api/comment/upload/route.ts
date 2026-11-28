@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { auth } from "../../auth/[...nextauth]/option";
 import dbConnect from "@/db/db";
 import Comment from "@/model/comment.model";
 import Tweet from "@/model/tweet.model";
 import Post from "@/model/post.model";
+
 
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid id");
 
@@ -131,11 +132,38 @@ export async function POST(req: NextRequest) {
       parentComment: parentComment ?? null,
     });
 
+    await comment.populate({
+      path: "author",
+      select: "username avatar",
+    });
+
+    const author = comment.author as unknown as {
+      _id: Types.ObjectId;
+      username: string;
+      avatar?: {
+        url?: string;
+      };
+    };
+
     return NextResponse.json(
       {
         success: true,
-        message: parentComment ? "Reply added successfully" : "Comment added successfully",
-        data: { comment },
+        message: "Comment added successfully",
+        data: {
+          id: comment._id.toString(),
+          text: comment.text ?? "",
+          image: comment.image?.url ?? null,
+          createdAt: comment.createdAt,
+          author: author
+            ? {
+              id: author._id.toString(),
+              username: author.username,
+              avatar: author.avatar?.url ?? null,
+            }
+            : null,
+          likesCount: 0,
+          isLiked: false,
+        },
       },
       { status: 201 }
     );
