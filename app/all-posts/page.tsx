@@ -1,14 +1,13 @@
 "use client";
 import SideNavbar from '@/components/Navbar/SideNavbar';
+import AllPostContainer from '@/components/Post/AllPostContainer';
 import React from 'react'
 
 function AllPosts() {
   return (
-    <div className="flex w-full">
-            <SideNavbar />
-    
-            <h1>Hellow, world!</h1>
-          </div>
+    <div className="w-full min-h-screen">
+      <AllPostContainer />
+    </div>
   )
 }
 

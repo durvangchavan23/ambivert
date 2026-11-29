@@ -252,7 +252,7 @@ export default function CommentCard({
                             />
                         )}
 
-                        <span>{likesCount}</span>
+                        <span>{likesCount} Likes</span>
                     </button>
 
                     {/* Reply

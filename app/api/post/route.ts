@@ -200,7 +200,9 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({
             success: true,
             message: "Posts fetched successfully",
-            data: { posts, nextCursor },
+            posts,
+            hasMore,
+            nextCursor,
         });
     } catch (error) {
         console.error("fetch posts error:", error);

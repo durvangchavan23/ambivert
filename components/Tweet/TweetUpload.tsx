@@ -122,8 +122,10 @@ export default function TweetUpload() {
     };
 
     return (
-        <div className="w-full px-4 py-8 sm:py-12">
-            <Card className="mx-auto w-full max-w-2xl border-border bg-card shadow-sm">
+        // <div className="w-full px-4 py-8 sm:py-12">
+        <div className="mx-auto w-full max-w-xl px-3 py-5 sm:px-5 sm:py-7 md:px-6 md:py-8">
+            {/* <Card className="mx-auto w-full max-w-2xl border-border bg-card shadow-sm"> */}
+            <Card className="rounded-xl border border-neutral-300 bg-white px-4 py-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-900 sm:px-6 sm:py-7 md:px-8 md:py-8" >
                 <CardContent className="space-y-8 p-5 sm:p-8">
                     {/* Header */}
                     <div className="space-y-2 text-center">
