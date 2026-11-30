@@ -57,6 +57,7 @@ export type PostResult = {
 type PostCardProps = {
     post: PostResult;
     onDeleted: (postId: string) => void;
+    onEdit?: (post: PostResult) => void;
 };
 
 function getRelativeTime(date: string) {
@@ -88,7 +89,7 @@ function getRelativeTime(date: string) {
     return "Just now";
 }
 
-export default function PostCard({ post, onDeleted }: PostCardProps) {
+export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
     const { data: session, status } = useSession();
 
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -380,9 +381,7 @@ export default function PostCard({ post, onDeleted }: PostCardProps) {
                                 type="button"
                                 size="sm"
                                 className="bg-green-600 text-white hover:bg-green-700"
-                                onClick={() => {
-                                    // Post editing will be implemented later.
-                                }}
+                                onClick={() => onEdit?.(post)}
                             >
                                 <Pencil className="mr-1 h-4 w-4" />
                                 Edit

@@ -43,6 +43,113 @@ const updatePostSchema = z.object({
     video: mediaSchema.optional(),
     thumbnail: mediaSchema.nullable().optional(), // null removes the thumbnail
 });
+export async function GET(
+    req: NextRequest,
+    { params }: { params: Promise<{ postid: string }> }
+) {
+    try {
+        const session = await auth();
+
+        if (!session?.user?.id) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "Unauthorized",
+                },
+                { status: 401 }
+            );
+        }
+
+        const { postid } = await params;
+
+        if (!mongoose.Types.ObjectId.isValid(postid)) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "Invalid post ID",
+                },
+                { status: 400 }
+            );
+        }
+
+        await dbConnect();
+
+        const post = await Post.findById(postid)
+            .select("caption author images video thumbnail")
+            .lean();
+
+        if (!post) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "Post not found",
+                },
+                { status: 404 }
+            );
+        }
+
+        // 5. Authorization
+        const isAuthor = post.author.toString() === session.user.id;
+        const isAdmin = session.user.role === "admin";
+
+        if (!isAuthor && !isAdmin) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "You are not allowed to edit this post",
+                },
+                { status: 403 }
+            );
+        }
+
+        // 6. Determine post type
+        const isVideoPost = Boolean(post.video);
+
+        // 7. Return editing data
+        return NextResponse.json({
+            success: true,
+            message: "Post editing data fetched successfully",
+            data: {
+                post: {
+                    id: post._id.toString(),
+                    type: isVideoPost ? "video" : "image",
+                    caption: post.caption ?? "",
+
+                    images: isVideoPost
+                        ? []
+                        : (post.images ?? []).map((image) => ({
+                            url: image.url,
+                            fileId: image.fileId,
+                        })),
+
+                    video: post.video
+                        ? {
+                            url: post.video.url,
+                            fileId: post.video.fileId,
+                        }
+                        : null,
+
+                    thumbnail: post.thumbnail
+                        ? {
+                            url: post.thumbnail.url,
+                            fileId: post.thumbnail.fileId,
+                        }
+                        : null,
+                },
+            },
+        });
+    } catch (error) {
+        console.error("Fetch post editing data error:", error);
+
+        return NextResponse.json(
+            {
+                success: false,
+                message: "Something went wrong while fetching post",
+            },
+            { status: 500 }
+        );
+    }
+}
 
 export async function PATCH(
     req: NextRequest,

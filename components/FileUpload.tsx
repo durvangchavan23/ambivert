@@ -355,7 +355,7 @@ export default function FileUpload({
                                     muted
                                     playsInline
                                     preload="metadata"
-                                    className="pointer-events-none h-full w-full object-cover"
+                                    className="pointer-events-none h-full w-full object-contain"
                                 />
                             )}
 

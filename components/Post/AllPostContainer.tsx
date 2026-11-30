@@ -7,6 +7,7 @@ import { Loader2, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import PostCard, { PostResult } from "./PostCard";
+import PostUpdateDialog from "./PostUpdateDialog";
 
 const POSTS_LIMIT = 10;
 
@@ -15,6 +16,17 @@ type PostsResponse = {
     posts: PostResult[];
     hasMore: boolean;
     nextCursor: string | null;
+};
+
+type UpdatedPost = {
+    id: string;
+    caption: string;
+    assets: {
+        images: string[];
+        video: string | null;
+        thumbnail: string | null;
+    };
+    updatedAt: string;
 };
 
 function PostSkeleton() {
@@ -55,8 +67,26 @@ export default function AllPostContainer() {
     const [initialError, setInitialError] = useState(false);
     const [paginationError, setPaginationError] = useState(false);
 
+    const [editingPost, setEditingPost] = useState<PostResult | null>(null);
+
     const observerRef = useRef<HTMLDivElement | null>(null);
     const requestLockRef = useRef(false);
+
+    const handlePostUpdated = useCallback((updatedPost: UpdatedPost) => {
+        setPosts((previous) =>
+            previous.map((post) =>
+                post.id === updatedPost.id
+                    ? {
+                        ...post,
+                        caption: updatedPost.caption,
+                        assets: updatedPost.assets,
+                    }
+                    : post
+            )
+        );
+
+        setEditingPost(null);
+    }, []);
 
     // Fetch posts
     const fetchPosts = useCallback(async (cursor?: string) => {
@@ -222,6 +252,7 @@ export default function AllPostContainer() {
                     key={post.id}
                     post={post}
                     onDeleted={handlePostDeleted}
+                    onEdit={setEditingPost}
                 />
             ))}
 
@@ -262,6 +293,12 @@ export default function AllPostContainer() {
                     You've reached the end.
                 </p>
             )}
+            <PostUpdateDialog
+                open={editingPost !== null}
+                post={editingPost}
+                onClose={() => setEditingPost(null)}
+                onUpdated={handlePostUpdated}
+            />
         </div>
     );
 }
