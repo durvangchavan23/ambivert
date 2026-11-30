@@ -186,7 +186,7 @@ export async function GET(
     return NextResponse.json({
       success: true,
       message: "Tweets fetched successfully",
-      data: { tweets, nextCursor },
+      data: { tweets, nextCursor, hasMore },
     });
   } catch (error) {
     console.error("fetch user tweets error:", error);
