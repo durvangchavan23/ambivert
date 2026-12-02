@@ -26,7 +26,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-type UpdatedPost = {
+export type UpdatedPost = {
     id: string;
     caption: string;
     assets: {

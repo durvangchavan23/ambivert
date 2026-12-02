@@ -181,6 +181,12 @@ export default function FileUpload({
                 updateFiles([...filesRef.current, uploadedFile]);
             }
         } catch (error) {
+            console.error("ImageKit upload error:", {
+                fileName: file.name,
+                fileType: file.type,
+                fileSize: file.size,
+                error,
+            });
             let message = "Upload failed, please try again";
 
             if (error instanceof ImageKitUploadNetworkError) {
@@ -278,6 +284,7 @@ export default function FileUpload({
 
             setFileToDelete(null);
         } catch (error) {
+
             setDeleteError(
                 error instanceof Error
                     ? error.message

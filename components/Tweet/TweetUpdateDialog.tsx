@@ -25,7 +25,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-type UpdatedTweet = {
+export type UpdatedTweet = {
     id: string;
     content: string;
     media: {

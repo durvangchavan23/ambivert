@@ -260,7 +260,7 @@ export async function GET(
         return NextResponse.json({
             success: true,
             message: "Playlist items fetched successfully",
-            data: { type, items, nextCursor },
+            data: { type, items, nextCursor, hasMore },
         });
     } catch (error) {
         console.error("fetch playlist items error:", error);

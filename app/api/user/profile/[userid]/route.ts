@@ -9,8 +9,9 @@ import Post from "@/model/post.model";
 import Like from "@/model/like.model";
 import Comment from "@/model/comment.model";
 import PlaylistItem from "@/model/playlistItem.model";
+import Playlist, { DEFAULT_PLAYLIST_NAME } from "@/model/playlist.model";
 
-const POSTS_LIMIT = 20;
+const POSTS_LIMIT = 10;
 
 const userIdSchema = z
     .string()
@@ -40,6 +41,7 @@ type ProfileResult = {
     followersCount: number;
     followingCount: number;
     isFollowing: boolean;
+    defaultPlaylistId: Types.ObjectId | null;
     posts: PostItem[];
 };
 
@@ -47,6 +49,8 @@ export async function GET(
     req: NextRequest,
     { params }: { params: Promise<{ userid: string }> }
 ) {
+    console.log("🔥 PROFILE API ROUTE HIT 🔥");
+
     try {
         const { userid } = await params;
 
@@ -166,6 +170,34 @@ export async function GET(
                     as: "followingList",
                 },
             },
+
+            // find the user's default saved playlist
+            {
+                $lookup: {
+                    from: Playlist.collection.name,
+                    let: { profileUserId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ["$owner", "$$profileUserId"] },
+                                        {
+                                            $eq: [
+                                                { $toLower: "$name" },
+                                                DEFAULT_PLAYLIST_NAME.toLowerCase(),
+                                            ],
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                        { $limit: 1 },
+                        { $project: { _id: 1 } },
+                    ],
+                    as: "defaultPlaylist",
+                },
+            },
         ];
 
         // does the current user follow this profile
@@ -204,6 +236,9 @@ export async function GET(
                     followersCount: { $ifNull: [{ $first: "$followers.count" }, 0] },
                     followingCount: { $ifNull: [{ $first: "$followingList.count" }, 0] },
                     isFollowing: { $gt: [{ $size: { $ifNull: ["$myFollow", []] } }, 0] },
+                    defaultPlaylistId: {
+                        $ifNull: [{ $first: "$defaultPlaylist._id" }, null],
+                    },
                     posts: 1,
                 },
             }
@@ -253,9 +288,11 @@ export async function GET(
                     followersCount: profile.followersCount,
                     followingCount: profile.followingCount,
                     isFollowing: profile.isFollowing,
+                    defaultPlaylistId: profile.defaultPlaylistId?.toString() ?? null,
                 },
                 posts,
                 postsNextCursor,
+                hasMorePosts: hasMore,
             },
         });
     } catch (error) {
