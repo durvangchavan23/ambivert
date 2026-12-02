@@ -1,18 +1,14 @@
-import EditProfileCard from "@/components/Edit/EditProfileCard";
-import SideNavbar from "@/components/Navbar/SideNavbar";
-import PostUploadCard from "@/components/Post/PostUploadCard";
-import TweetUpdate from "@/components/Tweet/TweetUpdate";
-import TweetUpload from "@/components/Tweet/TweetUpload";
+"use client";
+import SideNavbar from '@/components/Navbar/SideNavbar';
+import AllPostContainer from '@/components/Post/AllPostContainer';
+import React from 'react'
 
-export default function Home() {
+function AllPosts() {
   return (
-    <>
-      {/* <div className="flex w-full"> */}
-      <div>
-        {/* <SideNavbar /> */}
-
-        <EditProfileCard />
-      </div>
-    </>
-  );
+    <div className="w-full min-h-screen">
+      <AllPostContainer />
+    </div>
+  )
 }
+
+export default AllPosts

@@ -4,6 +4,8 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import Provider from "@/components/SessionProvider";
 import { Toaster } from "@/components/ui/toast";
+import Navbar from "@/components/Navbar/Navbar";
+import BottomNavbar from "@/components/Navbar/BottomNavbar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
 
-      <body className="min-h-full w-full max-w-5xl mx-auto">
+      <body className="min-h-full w-full max-w-5xl mx-auto pb-[calc(4rem+env(safe-area-inset-bottom))]">
         <Provider>
           <ThemeProvider
             attribute="class"
@@ -36,8 +38,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             enableSystem
             disableTransitionOnChange
           >
+            <Navbar />  
             {children}
             <Toaster />
+            <BottomNavbar />
           </ThemeProvider>
         </Provider>
       </body>

@@ -262,7 +262,7 @@ export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
 
         try {
             const response = await axios.post(
-                `/api/follow/${post.author.id}`
+                `/api/follow/toggle/${post.author.id}`
             );
 
             setFollowing(response.data.data.isFollowing);

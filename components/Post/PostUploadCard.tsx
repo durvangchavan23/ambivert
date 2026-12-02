@@ -134,7 +134,7 @@ export default function PostUploadCard() {
             setUploadResetKey((previous) => previous + 1);
 
             // Redirect after successful creation.
-            router.push("/all-posts");
+            router.push("/");
         } catch (error) {
             console.error("Post creation error:", error);
 

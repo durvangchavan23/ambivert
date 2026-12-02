@@ -628,14 +628,16 @@ export default function SignUpComponent({
                         h-11
                         w-full
                         cursor-pointer
-                        bg-violet-600
+                        bg-black
                         text-white
+                        dark:bg-white
+                        dark:text-black
                         font-semibold
                         text-sm
                         shadow-sm
                         transition-all
-                        hover:bg-violet-700
-                        active:bg-violet-800
+                        hover:bg-gray-500
+                        active:bg-gray-600
                         disabled:cursor-not-allowed
                         disabled:opacity-60
                         sm:mt-7
