@@ -215,23 +215,27 @@ export default function TweetCard({
 
         try {
             const response = await axios.post(
-                `/api/follow/toggle/user/${tweet.author.id}`
+                `/api/follow/toggle/${tweet.author.id}`
             );
 
             if (!response.data.success) {
                 throw new Error(response.data.message);
             }
 
-            setIsFollowing(true);
+            const following = response.data.data.isFollowing;
+
+            setIsFollowing(following);
 
             toast.add({
-                title: "Following",
-                description: `You are now following @${tweet.author.username}`,
+                title: following ? "Following" : "Unfollowed",
+                description: following
+                    ? `You are now following @${tweet.author.username}`
+                    : `You unfollowed @${tweet.author.username}`,
                 type: "success",
             });
         } catch (error) {
             toast.add({
-                title: "Follow failed",
+                title: "Follow action failed",
                 description: axios.isAxiosError(error)
                     ? error.response?.data?.message || "Something went wrong"
                     : error instanceof Error
@@ -295,15 +299,19 @@ export default function TweetCard({
                                     Edit
                                 </Button>
                             </>
-                        ) : tweet.author && !isFollowing ? (
+                        ) : tweet.author ? (
                             <Button
                                 type="button"
                                 size="sm"
                                 disabled={followLoading}
                                 onClick={handleFollow}
-                                className="bg-violet-600 text-white hover:bg-violet-700"
+                                variant={isFollowing ? "outline" : "default"}
                             >
-                                {followLoading ? "Following..." : "Follow"}
+                                {followLoading
+                                    ? "Please wait..."
+                                    : isFollowing
+                                        ? "Following"
+                                        : "Follow"}
                             </Button>
                         ) : null}
                     </div>

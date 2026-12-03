@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Bell } from "lucide-react";
 import LogoutButton from "@/components/Navbar/LogoutButton";
+import NotificationBell from "@/components/NotificationBell";
 
 export default function Navbar() {
     const { data: session, status } = useSession();
@@ -30,13 +31,7 @@ export default function Navbar() {
                     {isLoggedIn ? (
                         <>
                             {/* Notifications */}
-                            <Link
-                                href={`/notification/${userId}`}
-                                aria-label="Notifications"
-                                className="relative flex h-10 w-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted"
-                            >
-                                <Bell className="h-6 w-6" />
-                            </Link>
+                            <NotificationBell />
 
                             {/* Logout */}
                             <LogoutButton />

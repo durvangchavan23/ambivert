@@ -1,12 +1,17 @@
 "use client";
 
-import React from 'react'
-import { SessionProvider } from 'next-auth/react'
+import React from "react";
+import { SessionProvider } from "next-auth/react";
+import SocketProvider from "@/components/SocketProvider";
 
-function Provider({children}: {children: React.ReactNode}) {
+function Provider({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider>{children}</SessionProvider>
-  )
+    <SessionProvider>
+      <SocketProvider>
+        {children}
+      </SocketProvider>
+    </SessionProvider>
+  );
 }
 
-export default Provider
+export default Provider;

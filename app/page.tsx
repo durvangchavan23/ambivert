@@ -1,5 +1,4 @@
 "use client";
-import SideNavbar from '@/components/Navbar/SideNavbar';
 import AllPostContainer from '@/components/Post/AllPostContainer';
 import React from 'react'
 
