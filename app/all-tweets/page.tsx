@@ -111,7 +111,7 @@ function AllTweetsPage() {
     }
   };
 
-  
+
 
   const loadingRef = useRef(false);
 
@@ -286,7 +286,7 @@ function AllTweetsPage() {
           if (!open && !deleting) setSelectedTweet(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="border border-neutral-300 bg-white opacity-100 shadow-2xl dark:border-neutral-700 dark:bg-neutral-900">
           <AlertDialogHeader>
             <AlertDialogTitle>
               Delete this tweet?

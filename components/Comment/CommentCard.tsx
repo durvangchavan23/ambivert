@@ -187,7 +187,7 @@ export default function CommentCard({
                     {/* Owner actions */}
                     {isOwnComment && (
                         <div className="flex shrink-0 items-center gap-1">
-                            <button
+                            {/* <button
                                 type="button"
                                 onClick={() => onEdit?.(comment)}
                                 disabled={!onEdit}
@@ -196,7 +196,7 @@ export default function CommentCard({
                                 className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <Pencil className="size-4" />
-                            </button>
+                            </button> */}
 
                             <button
                                 type="button"

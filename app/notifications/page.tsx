@@ -34,7 +34,7 @@ type NotificationResponse = {
 };
 
 const DEFAULT_AVATAR =
-    "https://upload.wikimedia.org/wikipedia/commons/5/5f/Twitter_default_profile_400x400.png";
+    "https://upload.wikimedia.org/wikipedia/commons/0/03/Twitter_default_profile_400x400.png";
 
 function getNotificationHref(notification: NotificationItem) {
     const { contentType, contentId } = notification.target;

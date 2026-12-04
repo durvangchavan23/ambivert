@@ -144,22 +144,22 @@ function BottomNavbarContent() {
                             {isUploadOpen && (
                                 <div
                                     role="menu"
-                                    className="absolute bottom-full left-1/2 mb-3 w-48 -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-white p-1.5 shadow-xl dark:bg-[#181818]"
+                                    className="absolute bottom-full left-1/2 mb-3 w-48 -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-white p-1.5 shadow-xl dark:bg-[#181818] space-y-2"
                                 >
                                     <Link
                                         href="/tweet-upload"
                                         role="menuitem"
                                         onClick={() => setIsUploadOpen(false)}
-                                        className="block rounded-lg px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                                        className="block rounded-lg px-4 py-3 text-sm text-foreground transition-colors hover:bg-muted text-center border-4 dark:border-white border-black  font-bold"
                                     >
                                         Upload Tweet
                                     </Link>
 
                                     <Link
-                                        href="/post-upload"
+                                        href="/tweet-upload"
                                         role="menuitem"
                                         onClick={() => setIsUploadOpen(false)}
-                                        className="block rounded-lg px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                                        className="block rounded-lg px-4 py-3 text-sm text-foreground transition-colors hover:bg-muted text-center border-4 dark:border-white border-black  font-bold"
                                     >
                                         Upload Post
                                     </Link>

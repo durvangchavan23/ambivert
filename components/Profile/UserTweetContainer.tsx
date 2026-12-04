@@ -393,9 +393,9 @@ export default function UserTweetContainer({
                     }
                 }}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="border border-neutral-300 bg-white opacity-100 shadow-2xl dark:border-neutral-700 dark:bg-neutral-900">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>
+                        <AlertDialogTitle className="text-destructive text-center">
                             Delete this tweet?
                         </AlertDialogTitle>
 
@@ -406,13 +406,14 @@ export default function UserTweetContainer({
                     </AlertDialogHeader>
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={deleting}>
+                        <AlertDialogCancel className="bg-gray-200 text-gray-800 hover:bg-gray-300 cursor-pointer" disabled={deleting}>
                             Cancel
                         </AlertDialogCancel>
 
                         <AlertDialogAction
                             onClick={handleDeleteTweet}
                             disabled={deleting}
+                            className="bg-red-600 text-white hover:bg-red-700 cursor-pointer" 
                         >
                             {deleting ? "Deleting..." : "Delete"}
                         </AlertDialogAction>

@@ -1,10 +1,10 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
 
 import TweetUpdate from "@/components/Tweet/TweetUpdate";
 import type { TweetResult } from "@/components/Tweet/TweetCard";
-import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -95,7 +95,7 @@ export default function TweetUpdateDialog({
             >
                 <DialogContent
                     overlayClassName="z-[10000]"
-                    className="z-[10002] max-h-[90dvh] max-w-xl overflow-y-auto border border-border bg-background p-0 shadow-2xl sm:max-w-xl"
+                    className="z-[10002] isolate max-h-[90dvh] max-w-xl overflow-y-auto border border-neutral-300 !bg-white p-0 opacity-100 shadow-2xl dark:border-neutral-700 dark:!bg-neutral-900 sm:max-w-xl"
                     showCloseButton={false}
                 >
                     <DialogTitle className="sr-only">

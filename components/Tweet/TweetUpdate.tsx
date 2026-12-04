@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -58,13 +58,6 @@ export default function TweetUpdate({
     onDirtyChange,
     onBusyChange,
 }: TweetUpdateProps) {
-    // const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
-    // const [uploading, setUploading] = useState(false);
-
-    // const originalContent = tweet.content;
-
-    // The uploader requires a fileId for its preview key.
-    // When the API doesn't provide one, use a local-only identifier.
     const initialFiles = useMemo<UploadedFile[]>(
         () =>
             tweet.media
@@ -84,8 +77,16 @@ export default function TweetUpdate({
         ]
     );
 
-    const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>(initialFiles);
+    const [uploadedFiles, setUploadedFiles] =
+        useState<UploadedFile[]>(initialFiles);
+
     const [uploading, setUploading] = useState(false);
+
+    // Track newly uploaded files so they can be deleted if changes are discarded.
+    const newlyUploadedFiles = useRef<Map<string, UploadedFile>>(new Map());
+
+    // Files successfully saved to the tweet must not be deleted.
+    const preservedFileIds = useRef<Set<string>>(new Set());
 
     const {
         register,
@@ -129,8 +130,46 @@ export default function TweetUpdate({
         setUploadedFiles(initialFiles);
     }, [tweet.id, tweet.content, initialFiles, reset]);
 
-    const handleFilesChange = useCallback((files: UploadedFile[]) => {
-        setUploadedFiles(files);
+    const handleFilesChange = useCallback(
+        (files: UploadedFile[]) => {
+            const originalFileIds = new Set(
+                initialFiles.map((file) => file.fileId)
+            );
+
+            files.forEach((file) => {
+                if (!originalFileIds.has(file.fileId)) {
+                    newlyUploadedFiles.current.set(file.fileId, file);
+                }
+            });
+
+            setUploadedFiles(files);
+        },
+        [initialFiles]
+    );
+
+    const deleteUploadedFile = useCallback(async (fileId: string) => {
+        try {
+            const response = await fetch("/api/upload/delete", {
+                method: "DELETE",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ fileId }),
+                keepalive: true,
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "File deletion failed");
+            }
+        } catch (error) {
+            console.error(
+                "Failed to delete temporary upload:",
+                fileId,
+                error
+            );
+        }
     }, []);
 
     const handleBusyChange = useCallback((busy: boolean) => {
@@ -151,27 +190,6 @@ export default function TweetUpdate({
 
         const trimmedContent = values.content.trim();
 
-        // const originalMedia = tweet.media;
-        // const currentMedia = uploadedFiles[0] ?? null;
-
-        // const contentChanged = trimmedContent !== originalContent;
-
-        // const mediaChanged = originalMedia
-        //     ? !currentMedia ||
-        //     currentMedia.url !== originalMedia.url ||
-        //     currentMedia.type !== originalMedia.type
-        //     : currentMedia !== null;
-
-        // if (!contentChanged && !mediaChanged) {
-        //     toast.add({
-        //         title: "No changes",
-        //         description: "You haven't made any changes to this tweet.",
-        //         type: "error",
-        //     });
-        //     return;
-        // }
-
-        // Send only the fields that have actually changed.
         const payload: {
             content?: string;
             media?: UploadedFile | null;
@@ -205,6 +223,27 @@ export default function TweetUpdate({
 
             const updatedTweet: UpdatedTweet = response.data.data.tweet;
 
+            // Preserve media successfully saved to the tweet.
+            if (
+                currentMedia &&
+                newlyUploadedFiles.current.has(currentMedia.fileId)
+            ) {
+                preservedFileIds.current.add(currentMedia.fileId);
+            }
+
+            // Delete temporary uploads that weren't saved.
+            const unusedFiles = Array.from(
+                newlyUploadedFiles.current.values()
+            ).filter(
+                (file) => !preservedFileIds.current.has(file.fileId)
+            );
+
+            await Promise.all(
+                unusedFiles.map((file) => deleteUploadedFile(file.fileId))
+            );
+
+            newlyUploadedFiles.current.clear();
+
             toast.add({
                 title: "Tweet updated",
                 description: "Your tweet was updated successfully.",
@@ -226,6 +265,21 @@ export default function TweetUpdate({
             });
         }
     }
+
+    // Delete temporary uploads when the editor is unmounted.
+    useEffect(() => {
+        return () => {
+            const filesToDelete = Array.from(
+                newlyUploadedFiles.current.values()
+            ).filter(
+                (file) => !preservedFileIds.current.has(file.fileId)
+            );
+
+            filesToDelete.forEach((file) => {
+                void deleteUploadedFile(file.fileId);
+            });
+        };
+    }, [deleteUploadedFile]);
 
     const submitting = uploading || isSubmitting;
 
@@ -275,8 +329,8 @@ export default function TweetUpdate({
 
                             <p
                                 className={`shrink-0 text-xs ${content.length > 280
-                                    ? "text-red-500"
-                                    : "text-muted-foreground"
+                                        ? "text-red-500"
+                                        : "text-muted-foreground"
                                     }`}
                             >
                                 {content.length} / 280

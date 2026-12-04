@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import AllCommentsDialog from "../Comment/AllCommentsDialog";
 import { Video } from "@imagekit/next";
+import Link from "next/link";
 
 const DEFAULT_AVATAR =
     "https://upload.wikimedia.org/wikipedia/commons/0/03/Twitter_default_profile_400x400.png";
@@ -354,9 +355,11 @@ export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
             <article className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-sm">
 
                 {/* Header */}
-                <div className="flex items-center justify-between gap-3 p-4">
-
-                    <div className="flex min-w-0 items-center gap-3">
+                <div
+                    className="flex items-center justify-between gap-3 p-4"
+                >
+                    <Link
+                        href={`/profile/${post.author?.id}`} className="flex min-w-0 items-center gap-3">
                         <img
                             src={post.author?.avatar || DEFAULT_AVATAR}
                             alt="User avatar"
@@ -372,7 +375,7 @@ export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
                                 {getRelativeTime(post.createdAt)}
                             </p>
                         </div>
-                    </div>
+                    </Link>
 
                     {/* Owner actions / Follow */}
                     {isOwner ? (

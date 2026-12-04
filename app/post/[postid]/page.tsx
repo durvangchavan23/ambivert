@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import PostCard, { type PostResult } from "@/components/Post/PostCard";
+import SinglePostCard from "@/components/Post/SinglePostCard";
 
 function PostDetailContent() {
     const { postid } = useParams<{ postid: string }>();
@@ -90,10 +91,9 @@ function PostDetailContent() {
                     <p className="font-medium">{error}</p>
                 </div>
             ) : post ? (
-                <PostCard
+                <SinglePostCard
                     key={post.id}
                     post={post}
-                    onDeleted={() => setPost(null)}
                 />
             ) : (
                 <div className="rounded-xl border border-border p-8 text-center">

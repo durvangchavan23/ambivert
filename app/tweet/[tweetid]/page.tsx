@@ -7,6 +7,7 @@ import axios from "axios";
 import { ArrowLeft } from "lucide-react";
 
 import TweetCard, { type TweetResult } from "@/components/Tweet/TweetCard";
+import SingleTweetCard from "@/components/Tweet/SingleTweetCard";
 
 function TweetDetailContent() {
     const { tweetid } = useParams<{ tweetid: string }>();
@@ -90,7 +91,7 @@ function TweetDetailContent() {
                     <p className="font-medium">{error}</p>
                 </div>
             ) : tweet ? (
-                <TweetCard
+                <SingleTweetCard
                     key={tweet.id}
                     tweet={tweet}
                 />

@@ -11,20 +11,11 @@ import {
     Pencil,
 } from "lucide-react";
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 
 import AllCommentsDialog from "@/components/Comment/AllCommentsDialog";
+import Link from "next/link";
 
 export type TweetResult = {
     id: string;
@@ -254,7 +245,10 @@ export default function TweetCard({
             {/* Header */}
             <div className="flex flex-wrap items-start justify-between gap-3">
 
-                <div className="flex min-w-0 items-center gap-3">
+                <Link
+                    href={`/profile/${tweet.author?.id}`}
+                    className="flex min-w-0 items-center gap-3"
+                >
                     <img
                         src={tweet.author?.avatar || DEFAULT_AVATAR}
                         alt="Profile"
@@ -272,7 +266,7 @@ export default function TweetCard({
                             {getRelativeTime(tweet.createdAt)}
                         </p>
                     </div>
-                </div>
+                </Link>
 
                 {/* Header Actions */}
                 {isLoggedIn && (
