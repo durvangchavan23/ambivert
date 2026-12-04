@@ -5,7 +5,7 @@ import React from 'react'
 
 function SignInPage() {
   return (
-    <div className='flex min-h-screen items-center justify-center bg-background'>
+    <div className="flex flex-1 items-center justify-center px-4 py-4">
       <LoginComponent />
     </div>
   )

@@ -93,7 +93,7 @@ export default function UserProfileInfo({
     return (
         <section className="w-full space-y-6">
             {/* Profile information */}
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
                 {/* Avatar */}
                 <img
                     src={user.avatar || DEFAULT_AVATAR}
@@ -102,9 +102,9 @@ export default function UserProfileInfo({
                 />
 
                 {/* Details */}
-                <div className="min-w-0 flex-1 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
+                <div className="w-full min-w-0 flex-1 space-y-3">
+                    <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 text-center sm:text-left">
                             <h1 className="break-words text-2xl font-bold">
                                 {user.name}
                             </h1>
@@ -143,6 +143,7 @@ export default function UserProfileInfo({
                                     disabled={followLoading}
                                     variant={user.isFollowing ? "outline" : "default"}
                                     size="sm"
+                                    className={"bg-black dark:bg-white text-white dark:text-black cursor-pointer font-bold"}
                                 >
                                     {followLoading ? (
                                         <Loader2 className="mr-2 size-4 animate-spin" />
@@ -155,7 +156,7 @@ export default function UserProfileInfo({
                     </div>
 
                     {/* Followers and following */}
-                    <div className="flex flex-wrap items-center gap-5 text-sm">
+                    <div className="flex flex-wrap items-center justify-center gap-5 text-sm sm:justify-start">
                         <div>
                             <span className="font-semibold">
                                 {user.followersCount}

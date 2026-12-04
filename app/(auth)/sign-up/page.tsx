@@ -4,7 +4,9 @@ import React from 'react'
 
 function SignUpPage() {
   return (
-    <div className="w-full min-h-screen flex justify-center items-center"><SignUpComponent /></div>
+    <div className="flex flex-1 items-center justify-center px-4 py-4">
+      <SignUpComponent />
+    </div>  
   )
 }
 

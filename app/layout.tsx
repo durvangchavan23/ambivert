@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
 
-      <body className="min-h-full w-full max-w-5xl mx-auto pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      <body className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col pb-[calc(4rem+env(safe-area-inset-bottom))]">
         <Provider>
           <ThemeProvider
             attribute="class"
@@ -38,8 +38,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             enableSystem
             disableTransitionOnChange
           >
-            <Navbar />  
-            {children}
+            <Navbar />
+
+            <main className="flex flex-1 flex-col">
+              {children}
+            </main>
+
             <Toaster />
             <BottomNavbar />
           </ThemeProvider>

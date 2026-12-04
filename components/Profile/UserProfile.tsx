@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import axios from "axios";
-import { Loader2, RefreshCw } from "lucide-react";
-
+import { Loader2, RefreshCw, Bird } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import UserProfileInfo from "@/components/Profile/UserProfileInfo";
@@ -241,7 +240,7 @@ export default function UserProfile({ userId }: UserProfileProps) {
                         role="tab"
                         aria-selected={activeTab === "posts"}
                         onClick={() => setActiveTab("posts")}
-                        className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-4 text-sm font-medium transition-colors sm:text-base ${activeTab === "posts"
+                        className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-4 text-sm font-bold cursor-pointer transition-colors sm:text-base ${activeTab === "posts"
                             ? "border-foreground text-foreground"
                             : "border-transparent text-muted-foreground hover:text-foreground"
                             }`}
@@ -255,12 +254,12 @@ export default function UserProfile({ userId }: UserProfileProps) {
                         role="tab"
                         aria-selected={activeTab === "tweets"}
                         onClick={() => setActiveTab("tweets")}
-                        className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-4 text-sm font-medium transition-colors sm:text-base ${activeTab === "tweets"
+                        className={`flex flex-1 items-center font-bold justify-center gap-2 cursor-pointer border-b-2 py-4 text-sm transition-colors sm:text-base ${activeTab === "tweets"
                             ? "border-foreground text-foreground"
                             : "border-transparent text-muted-foreground hover:text-foreground"
                             }`}
                     >
-                        <span className="text-lg">◯</span>
+                        <Bird className="size-4 fill-current" />
                         Tweets
                     </button>
                 </div>
