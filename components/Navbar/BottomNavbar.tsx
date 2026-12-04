@@ -156,7 +156,7 @@ function BottomNavbarContent() {
                                     </Link>
 
                                     <Link
-                                        href="/tweet-upload"
+                                        href="/post-upload"
                                         role="menuitem"
                                         onClick={() => setIsUploadOpen(false)}
                                         className="block rounded-lg px-4 py-3 text-sm text-foreground transition-colors hover:bg-muted text-center border-4 dark:border-white border-black  font-bold"

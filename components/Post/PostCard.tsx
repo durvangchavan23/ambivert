@@ -593,7 +593,7 @@ export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
                     if (!deleteBusy) setDeleteDialogOpen(open);
                 }}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="border border-neutral-300 bg-white opacity-100 shadow-2xl dark:border-neutral-700 dark:bg-neutral-900">
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             Delete this post?
