@@ -41,6 +41,7 @@ type TweetCardProps = {
     tweet: TweetResult;
     onEdit?: (tweet: TweetResult) => void;
     onDelete?: (tweet: TweetResult) => void;
+    onFollowChange: (userId: string, isFollowing: boolean) => void;
 };
 
 const DEFAULT_AVATAR =
@@ -77,6 +78,7 @@ export default function TweetCard({
     tweet,
     onEdit,
     onDelete,
+    onFollowChange,
 }: TweetCardProps) {
     const { data: session } = useSession();
 
@@ -201,12 +203,22 @@ export default function TweetCard({
     const handleFollow = async () => {
         if (!isLoggedIn || !tweet.author || followLock.current) return;
 
+        const userId = tweet.author.id;
+        const username = tweet.author.username;
+
+        const previousFollowing = isFollowing;
+        const optimisticFollowing = !previousFollowing;
+
         followLock.current = true;
         setFollowLoading(true);
 
+        // Immediately update this tweet and every tweet by the same author.
+        setIsFollowing(optimisticFollowing);
+        onFollowChange(userId, optimisticFollowing);
+
         try {
             const response = await axios.post(
-                `/api/follow/toggle/${tweet.author.id}`
+                `/api/follow/toggle/${userId}`
             );
 
             if (!response.data.success) {
@@ -215,16 +227,22 @@ export default function TweetCard({
 
             const following = response.data.data.isFollowing;
 
+            // Synchronize with the actual server response.
             setIsFollowing(following);
+            onFollowChange(userId, following);
 
             toast.add({
                 title: following ? "Following" : "Unfollowed",
                 description: following
-                    ? `You are now following @${tweet.author.username}`
-                    : `You unfollowed @${tweet.author.username}`,
+                    ? `You are now following @${username}`
+                    : `You unfollowed @${username}`,
                 type: "success",
             });
         } catch (error) {
+            // Roll back all tweets if the request fails.
+            setIsFollowing(previousFollowing);
+            onFollowChange(userId, previousFollowing);
+
             toast.add({
                 title: "Follow action failed",
                 description: axios.isAxiosError(error)
@@ -300,6 +318,7 @@ export default function TweetCard({
                                 disabled={followLoading}
                                 onClick={handleFollow}
                                 variant={isFollowing ? "outline" : "default"}
+                                className="shrink-0 bg-black text-white font-bold dark:bg-white dark:text-black cursor-pointer hover:bg-white hover:text-black dark:hover:bg-black dark:hover:text-white duration-300"
                             >
                                 {followLoading
                                     ? "Please wait..."

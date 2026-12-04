@@ -235,6 +235,20 @@ export default function PlaylistPostContainer({
         loadMorePosts,
     ]);
 
+    // Synchronize follow status across posts by the same author.
+    const handleFollowChange = useCallback(
+        (userId: string, isFollowing: boolean) => {
+            setPosts((previous) =>
+                previous.map((post) =>
+                    post.author?.id === userId
+                        ? { ...post, isFollowing }
+                        : post
+                )
+            );
+        },
+        [setPosts]
+    );
+
     // Remove deleted post from parent state
     const handlePostDeleted = useCallback(
         (postId: string) => {
@@ -311,6 +325,7 @@ export default function PlaylistPostContainer({
                     post={post}
                     onDeleted={handlePostDeleted}
                     onEdit={setEditingPost}
+                    onFollowChange={handleFollowChange}
                 />
             ))}
 
@@ -321,7 +336,7 @@ export default function PlaylistPostContainer({
                     className="flex min-h-16 w-full items-center justify-center py-4"
                 >
                     {loadingMore && (
-                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                        <Loader2 className="h-6 w-6 animate-spin text-black dark:text-white" />
                     )}
                 </div>
             )}

@@ -201,6 +201,20 @@ export default function UserTweetContainer({
         return () => observer.disconnect();
     }, [hasMore, isFetched, loading, nextCursor, fetchTweets]);
 
+    // Synchronize follow status across tweets by the same author.
+    const handleFollowChange = useCallback(
+        (userId: string, isFollowing: boolean) => {
+            setTweets((previous) =>
+                previous.map((tweet) =>
+                    tweet.author?.id === userId
+                        ? { ...tweet, isFollowing }
+                        : tweet
+                )
+            );
+        },
+        [setTweets]
+    );
+
 
 
     // Delete tweet
@@ -336,6 +350,7 @@ export default function UserTweetContainer({
                         tweet={tweet}
                         onEdit={setEditingTweet}
                         onDelete={setSelectedTweet}
+                        onFollowChange={handleFollowChange}
                     />
                 ))}
 
@@ -413,7 +428,7 @@ export default function UserTweetContainer({
                         <AlertDialogAction
                             onClick={handleDeleteTweet}
                             disabled={deleting}
-                            className="bg-red-600 text-white hover:bg-red-700 cursor-pointer" 
+                            className="bg-red-600 text-white hover:bg-red-700 cursor-pointer"
                         >
                             {deleting ? "Deleting..." : "Delete"}
                         </AlertDialogAction>

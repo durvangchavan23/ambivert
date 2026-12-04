@@ -71,6 +71,20 @@ function AllTweetsPage() {
     );
   };
 
+  // Synchronize follow status across all fetched tweets by the same author.
+  const handleFollowChange = useCallback(
+    (userId: string, isFollowing: boolean) => {
+      setTweets((previous) =>
+        previous.map((tweet) =>
+          tweet.author?.id === userId
+            ? { ...tweet, isFollowing }
+            : tweet
+        )
+      );
+    },
+    []
+  );
+
   const handleDeleteTweet = async () => {
     if (!selectedTweet || deleting) return;
 
@@ -233,6 +247,7 @@ function AllTweetsPage() {
                 tweet={tweet}
                 onDelete={setSelectedTweet}
                 onEdit={setEditingTweet}
+                onFollowChange={handleFollowChange}
               />
             ))}
           </div>

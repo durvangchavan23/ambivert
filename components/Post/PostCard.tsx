@@ -28,7 +28,6 @@ import {
     AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import AllCommentsDialog from "../Comment/AllCommentsDialog";
-import { Video } from "@imagekit/next";
 import Link from "next/link";
 
 const DEFAULT_AVATAR =
@@ -59,6 +58,7 @@ type PostCardProps = {
     post: PostResult;
     onDeleted: (postId: string) => void;
     onEdit?: (post: PostResult) => void;
+    onFollowChange: (userId: string, isFollowing: boolean) => void;
 };
 
 function getRelativeTime(date: string) {
@@ -90,7 +90,12 @@ function getRelativeTime(date: string) {
     return "Just now";
 }
 
-export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
+export default function PostCard({
+    post,
+    onDeleted,
+    onEdit,
+    onFollowChange,
+}: PostCardProps) {
     const { data: session, status } = useSession();
 
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -257,8 +262,12 @@ export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
         if (!isLoggedIn || !post.author || followBusy) return;
 
         const previousFollowing = following;
+        const optimisticFollowing = !previousFollowing;
 
-        setFollowing(!previousFollowing);
+        // Immediately update this card and every card by the same author.
+        setFollowing(optimisticFollowing);
+        onFollowChange(post.author.id, optimisticFollowing);
+
         setFollowBusy(true);
 
         try {
@@ -266,17 +275,22 @@ export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
                 `/api/follow/toggle/${post.author.id}`
             );
 
-            setFollowing(response.data.data.isFollowing);
+            const isFollowing = response.data.data.isFollowing;
+
+            // Synchronize with the actual server response.
+            setFollowing(isFollowing);
+            onFollowChange(post.author.id, isFollowing);
         } catch (error) {
+            // Revert every card if the request fails.
             setFollowing(previousFollowing);
+            onFollowChange(post.author.id, previousFollowing);
 
             toast.add({
                 title: "Unable to update follow status",
-                description:
-                    axios.isAxiosError(error)
-                        ? error.response?.data?.message ||
-                        "Something went wrong. Please try again."
-                        : "Something went wrong. Please try again.",
+                description: axios.isAxiosError(error)
+                    ? error.response?.data?.message ||
+                    "Something went wrong. Please try again."
+                    : "Something went wrong. Please try again.",
                 type: "error",
             });
         } finally {
@@ -408,7 +422,7 @@ export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
                             variant={following ? "outline" : "default"}
                             disabled={followBusy}
                             onClick={handleFollow}
-                            className="shrink-0"
+                            className="shrink-0 bg-black text-white font-bold dark:bg-white dark:text-black cursor-pointer hover:bg-white hover:text-black dark:hover:bg-black dark:hover:text-white duration-300"
                         >
                             {followBusy ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -479,8 +493,8 @@ export default function PostCard({ post, onDeleted, onEdit }: PostCardProps) {
                 {/* Video */}
                 {post.assets.video && (
                     <div className="flex w-full items-center justify-center overflow-hidden bg-black">
-                        <Video
-                            urlEndpoint={process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!}
+                        <video
+                            // urlEndpoint={process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!}
                             ref={videoRef}
                             src={post.assets.video}
                             poster={post.assets.thumbnail || undefined}

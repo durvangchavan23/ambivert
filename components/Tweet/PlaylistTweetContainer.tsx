@@ -173,6 +173,20 @@ export default function PlaylistTweetContainer({
         return () => observer.disconnect();
     }, [hasMore, isFetched, loading, nextCursor, fetchTweets]);
 
+    // Synchronize follow state across tweets by the same author.
+    const handleFollowChange = useCallback(
+        (userId: string, isFollowing: boolean) => {
+            setTweets((previous) =>
+                previous.map((tweet) =>
+                    tweet.author?.id === userId
+                        ? { ...tweet, isFollowing }
+                        : tweet
+                )
+            );
+        },
+        [setTweets]
+    );
+
     // Delete tweet
     const handleDeleteTweet = async () => {
         if (!selectedTweet || deleting) return;
@@ -303,6 +317,7 @@ export default function PlaylistTweetContainer({
                         tweet={tweet}
                         onEdit={setEditingTweet}
                         onDelete={setSelectedTweet}
+                        onFollowChange={handleFollowChange}
                     />
                 ))}
 
