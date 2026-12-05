@@ -30,6 +30,7 @@ type AllCommentsProps = {
 };
 
 const LIMIT = 15;
+const EMPTY_UPLOAD_FILES: UploadedFile[] = [];
 const MAX_TEXTAREA_HEIGHT = 120;
 
 function CommentSkeleton() {
@@ -538,7 +539,7 @@ export default function AllCommentsCard({
                         key={uploadKey}
                         type="image"
                         maxFiles={1}
-                        initialFiles={commentToUpdate ? editInitialFiles : []}
+                        initialFiles={commentToUpdate ? editInitialFiles : EMPTY_UPLOAD_FILES}
                         replaceExisting={!!commentToUpdate}
                         deleteFromStorage={false}
                         onChange={handleFilesChange}

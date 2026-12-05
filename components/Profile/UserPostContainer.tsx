@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import axios from "axios";
 import { Loader2, RefreshCw } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 
 import PostCard, { type PostResult } from "@/components/Post/PostCard";

@@ -10,7 +10,7 @@ import TweetCard, {
 
 import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw } from "lucide-react";
-
+import TweetSkeleton from "@/components/Tweet/TweetSkeleton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,8 @@ type TweetsResponse = {
     nextCursor: string | null;
   };
 };
+
+
 
 function AllTweetsPage() {
   const [tweets, setTweets] = useState<TweetResult[]>([]);
@@ -190,14 +192,6 @@ function AllTweetsPage() {
     }
   };
 
-  // Initial loading
-  if (initialLoading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
-      </div>
-    );
-  }
 
   // Initial fetch error
   if (error && tweets.length === 0) {
@@ -229,7 +223,13 @@ function AllTweetsPage() {
         </div>
 
         {/* Tweets */}
-        {tweets.length === 0 ? (
+        {initialLoading ? (
+          <div className="flex flex-col gap-5">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <TweetSkeleton key={index} />
+            ))}
+          </div>
+        ) : tweets.length === 0 ? (
           <div className="rounded-xl border border-border bg-card px-4 py-12 text-center">
             <h2 className="text-lg font-semibold text-foreground">
               No tweets yet
