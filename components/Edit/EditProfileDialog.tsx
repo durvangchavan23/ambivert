@@ -40,6 +40,7 @@ export default function EditProfileDialog({
     const [showUnsavedAlert, setShowUnsavedAlert] = useState(false);
 
     const pendingSaveRef = useRef(false);
+
     const cleanupPendingUploadsRef = useRef<
         (() => Promise<void>) | null
     >(null);
@@ -109,15 +110,16 @@ export default function EditProfileDialog({
                 <DialogContent
                     showCloseButton
                     className="
-        fixed inset-0 left-0 top-0 z-50
-        h-[100dvh] w-screen max-w-none sm:max-w-none
-        translate-x-0 translate-y-0
-        overflow-y-auto rounded-none border-0
-        bg-background p-4 sm:p-6
-    "
+                        fixed inset-0 left-0 top-0 z-50
+                        h-[100dvh] w-screen max-w-none sm:max-w-none
+                        translate-x-0 translate-y-0
+                        overflow-y-auto rounded-none border-0
+                       !bg-transparent p-4 text-foreground
+                        sm:p-6
+                    "
                 >
                     <div className="flex min-h-full w-full items-center justify-center">
-                        <div className="my-auto w-full max-w-lg rounded-xl border border-border bg-background p-5 shadow-lg sm:p-8">
+                        <div className="my-auto w-full max-w-lg rounded-xl border border-border !bg-white p-5 text-black shadow-2xl dark:!bg-neutral-950 dark:text-white sm:p-8">
                             <EditProfileCard
                                 formId={EDIT_PROFILE_FORM_ID}
                                 onHasChangesChange={handleHasChangesChange}
@@ -139,7 +141,7 @@ export default function EditProfileDialog({
                     }
                 }}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="!bg-white text-black dark:!bg-neutral-950 dark:text-white">
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             Unsaved Changes

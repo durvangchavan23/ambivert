@@ -1,15 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import axios from "axios";
 import { Loader2 } from "lucide-react";
-
 import FileUpload, { type UploadedFile } from "@/components/FileUpload";
 import CommentCard from "@/components/Comment/CommentCard";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import CommentUpdateDialog from "@/components/Comment/CommentUpdateDialog";
 
 export type CommentResult = {
     id: string;
@@ -73,11 +71,107 @@ export default function AllCommentsCard({
     const [uploadKey, setUploadKey] = useState(0);
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const commentsScrollRef = useRef<HTMLDivElement>(null);
     const sentinelRef = useRef<HTMLDivElement>(null);
     const loadingMoreRef = useRef(false);
     const submittingRef = useRef(false);
 
+    // Tracks every newly uploaded image during the current edit session.
+    const temporaryImageIdsRef = useRef<Set<string>>(new Set());
+
     const hasContent = text.trim().length > 0 || uploadedFiles.length > 0;
+
+    const editInitialFiles = useMemo<UploadedFile[]>(
+        () =>
+            commentToUpdate?.image
+                ? [
+                    {
+                        url: commentToUpdate.image,
+                        fileId: `existing-${commentToUpdate.id}`,
+                        type: "image",
+                    },
+                ]
+                : [],
+        [commentToUpdate?.id, commentToUpdate?.image]
+    );
+
+    const handleFilesChange = useCallback((files: UploadedFile[]) => {
+        for (const file of files) {
+            if (!file.fileId.startsWith("existing-")) {
+                temporaryImageIdsRef.current.add(file.fileId);
+            }
+        }
+
+        setUploadedFiles(files);
+    }, []);
+
+    const cleanupTemporaryImages = async (keepFileId?: string) => {
+        const fileIds = [...temporaryImageIdsRef.current].filter(
+            (fileId) => fileId !== keepFileId
+        );
+
+        const results = await Promise.allSettled(
+            fileIds.map(async (fileId) => {
+                const response = await fetch("/api/upload/delete", {
+                    method: "DELETE",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ fileId }),
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Image cleanup failed");
+                }
+
+                temporaryImageIdsRef.current.delete(fileId);
+            })
+        );
+
+        return results.filter((result) => result.status === "rejected").length;
+    };
+
+    const handleStartEdit = (comment: CommentResult) => {
+        temporaryImageIdsRef.current.clear();
+
+        setCommentToUpdate(comment);
+        setText(comment.text);
+
+        setUploadedFiles(
+            comment.image
+                ? [
+                    {
+                        url: comment.image,
+                        fileId: `existing-${comment.id}`,
+                        type: "image",
+                    },
+                ]
+                : []
+        );
+
+        setUploadKey((previous) => previous + 1);
+    };
+
+    const handleCancelEdit = async () => {
+        if (uploading || submittingRef.current) return;
+
+        const failedCount = await cleanupTemporaryImages();
+
+        setCommentToUpdate(null);
+        setText("");
+        setUploadedFiles([]);
+        setUploadKey((previous) => previous + 1);
+
+        if (failedCount > 0) {
+            toast.add({
+                title: "Image cleanup incomplete",
+                description: "Some temporary images could not be deleted.",
+                type: "error",
+            });
+        }
+    };
 
     // Automatically expand the textarea, up to a maximum height.
     useEffect(() => {
@@ -200,11 +294,14 @@ export default function AllCommentsCard({
         paginationError,
     ]);
 
-    // Infinite scrolling.
+    // Infinite scrolling inside the comments container.
     useEffect(() => {
         const sentinel = sentinelRef.current;
+        const scrollContainer = commentsScrollRef.current;
 
-        if (!sentinel || !nextCursor || paginationError) return;
+        if (!sentinel || !scrollContainer || !nextCursor || paginationError) {
+            return;
+        }
 
         const observer = new IntersectionObserver(
             (entries) => {
@@ -212,7 +309,10 @@ export default function AllCommentsCard({
                     void loadMoreComments();
                 }
             },
-            { rootMargin: "200px" }
+            {
+                root: scrollContainer,
+                rootMargin: "200px",
+            }
         );
 
         observer.observe(sentinel);
@@ -284,6 +384,92 @@ export default function AllCommentsCard({
         }
     };
 
+    const handleUpdate = async () => {
+        if (!commentToUpdate || uploading || submittingRef.current) return;
+
+        const updatedText = text.trim();
+        const originalText = commentToUpdate.text;
+
+        const selectedFile = uploadedFiles[0];
+
+        const originalImage = commentToUpdate.image;
+        const imageChanged = selectedFile
+            ? !selectedFile.fileId.startsWith("existing-")
+            : !!originalImage;
+
+        const textChanged = updatedText !== originalText;
+
+        if (!textChanged && !imageChanged) {
+            toast.add({
+                title: "No changes detected",
+                type: "info",
+            });
+            return;
+        }
+
+        if (!updatedText && !selectedFile) {
+            toast.add({
+                title: "Comment cannot be empty",
+                description: "Add some text or an image.",
+                type: "error",
+            });
+            return;
+        }
+
+        submittingRef.current = true;
+        setSubmitting(true);
+
+        const body: {
+            text?: string;
+            image?: { url: string; fileId: string } | null;
+        } = {};
+
+        if (textChanged) {
+            body.text = updatedText;
+        }
+
+        if (imageChanged) {
+            body.image = selectedFile
+                ? {
+                    url: selectedFile.url,
+                    fileId: selectedFile.fileId,
+                }
+                : null;
+        }
+
+        try {
+            const response = await axios.patch(
+                `/api/comment/update/${commentToUpdate.id}`,
+                body
+            );
+
+            const updatedComment: CommentResult =
+                response.data.data.comment;
+
+            handleCommentUpdated(updatedComment);
+
+            // setText("");
+            // setUploadedFiles([]);
+            setUploadKey((previous) => previous + 1);
+
+            toast.add({
+                title: "Comment updated",
+                type: "success",
+            });
+        } catch (error) {
+            toast.add({
+                title: "Unable to update comment",
+                description: axios.isAxiosError(error)
+                    ? error.response?.data?.message ?? "Please try again."
+                    : "Please try again.",
+                type: "error",
+            });
+        } finally {
+            submittingRef.current = false;
+            setSubmitting(false);
+        }
+    };
+
     const handleCommentDeleted = (commentId: string) => {
         setComments((previous) =>
             previous.filter((comment) => comment.id !== commentId)
@@ -295,20 +481,21 @@ export default function AllCommentsCard({
     const handleCommentUpdated = (updatedComment: CommentResult) => {
         setComments((previous) =>
             previous.map((comment) =>
-                comment.id === updatedComment.id
-                    ? updatedComment
-                    : comment
+                comment.id === updatedComment.id ? updatedComment : comment
             )
         );
 
         setCommentToUpdate(null);
+        setText("");
+        setUploadedFiles([]);
+        setUploadKey((previous) => previous + 1);
     };
 
     return (
-        <section className="w-full">
+        <section className="flex h-full min-h-0 w-full flex-col">
             {/* Add comment section - logged-in users only */}
             {session?.user?.id && (
-                <div className="space-y-3 border-b border-border p-4">
+                <div className="shrink-0 space-y-3 border-b border-border p-4">
                     <div className="flex items-end gap-2">
                         <textarea
                             ref={textareaRef}
@@ -318,127 +505,139 @@ export default function AllCommentsCard({
                             maxLength={2200}
                             rows={1}
                             disabled={submitting}
-                            className="max-h-[120px] min-h-10 flex-1 resize-none overflow-y-auto rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            className="max-h-30 min-h-10 flex-1 resize-none overflow-y-auto rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                         />
 
                         <Button
                             type="button"
-                            onClick={handleSubmit}
+                            onClick={commentToUpdate ? handleUpdate : handleSubmit}
                             disabled={
-                                !hasContent || uploading || submitting
+                                (!hasContent && !commentToUpdate) || uploading || submitting
                             }
-                            className="shrink-0"
+                            className="shrink-0 bg-black text-white cursor-pointer dark:bg-white dark:text-black disabled:cursor-not-allowed disabled:opacity-60 font-bold"
                         >
                             {submitting ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                                "Add"
+                                commentToUpdate ? "Update" : "Add"
                             )}
                         </Button>
+                        {commentToUpdate && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={handleCancelEdit}
+                                disabled={uploading || submitting}
+                            >
+                                Cancel
+                            </Button>
+                        )}
                     </div>
 
                     <FileUpload
                         key={uploadKey}
                         type="image"
                         maxFiles={1}
-                        onChange={setUploadedFiles}
+                        initialFiles={commentToUpdate ? editInitialFiles : []}
+                        replaceExisting={!!commentToUpdate}
+                        deleteFromStorage={false}
+                        onChange={handleFilesChange}
                         onBusyChange={setUploading}
                     />
                 </div>
             )}
 
-            {/* Initial loading skeletons */}
-            {initialLoading && (
-                <div>
-                    {Array.from({ length: 3 }).map((_, index) => (
-                        <CommentSkeleton key={index} />
-                    ))}
-                </div>
-            )}
+            {/* Scrollable comments area */}
+            <div
+                ref={commentsScrollRef}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+            >
 
-            {/* Initial fetch error */}
-            {!initialLoading && initialError && (
-                <div className="flex flex-col items-center gap-3 p-8 text-center">
-                    <p className="text-sm text-muted-foreground">
-                        We couldn't load the comments.
-                    </p>
-
-                    <Button
-                        variant="outline"
-                        onClick={() => void fetchInitialComments()}
-                    >
-                        Try again
-                    </Button>
-                </div>
-            )}
-
-            {/* Empty state */}
-            {!initialLoading &&
-                !initialError &&
-                comments.length === 0 && (
-                    <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-                        No comments yet. Be the first to share your thoughts!
-                    </p>
-                )}
-
-            {/* Comments */}
-            {!initialLoading &&
-                !initialError &&
-                comments.length > 0 && (
-                    <div className="space-y-3 px-3 py-3">
-                        {comments.map((comment) => (
-                            <CommentCard
-                                key={comment.id}
-                                comment={comment}
-                                onDeleted={handleCommentDeleted}
-                                onEdit={(comment) => {
-                                    setCommentToUpdate(comment);
-                                }}
-                            />
+                {/* Initial loading skeletons */}
+                {initialLoading && (
+                    <div>
+                        {Array.from({ length: 3 }).map((_, index) => (
+                            <CommentSkeleton key={index} />
                         ))}
-
-                        {/* Infinite scroll sentinel */}
-                        {nextCursor && !paginationError && (
-                            <div
-                                ref={sentinelRef}
-                                className="h-4 w-full"
-                            />
-                        )}
-
-                        {/* Next page loading */}
-                        {loadingMore && (
-                            <div className="flex justify-center py-5">
-                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                            </div>
-                        )}
-
-                        {/* Pagination error */}
-                        {paginationError && (
-                            <div className="flex justify-center py-5">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => void loadMoreComments(true)}
-                                    disabled={loadingMore}
-                                >
-                                    Try loading again
-                                </Button>
-                            </div>
-                        )}
-
-                        {/* End of comments */}
-                        {!nextCursor && (
-                            <p className="py-5 text-center text-sm text-muted-foreground">
-                                You've reached the end of the comments.
-                            </p>
-                        )}
                     </div>
                 )}
-            <CommentUpdateDialog
-                open={commentToUpdate !== null}
-                comment={commentToUpdate}
-                onClose={() => setCommentToUpdate(null)}
-                onUpdated={handleCommentUpdated}
-            />
+
+                {/* Initial fetch error */}
+                {!initialLoading && initialError && (
+                    <div className="flex flex-col items-center gap-3 p-8 text-center">
+                        <p className="text-sm text-muted-foreground">
+                            We couldn't load the comments.
+                        </p>
+
+                        <Button
+                            variant="outline"
+                            onClick={() => void fetchInitialComments()}
+                        >
+                            Try again
+                        </Button>
+                    </div>
+                )}
+
+                {/* Empty state */}
+                {!initialLoading &&
+                    !initialError &&
+                    comments.length === 0 && (
+                        <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+                            No comments yet. Be the first to share your thoughts!
+                        </p>
+                    )}
+
+                {/* Comments */}
+                {!initialLoading &&
+                    !initialError &&
+                    comments.length > 0 && (
+                        <div className="space-y-3 px-3 py-3">
+                            {comments.map((comment) => (
+                                <CommentCard
+                                    key={comment.id}
+                                    comment={comment}
+                                    onDeleted={handleCommentDeleted}
+                                    onEdit={handleStartEdit}
+                                />
+                            ))}
+
+                            {/* Infinite scroll sentinel */}
+                            {nextCursor && !paginationError && (
+                                <div
+                                    ref={sentinelRef}
+                                    className="h-4 w-full"
+                                />
+                            )}
+
+                            {/* Next page loading */}
+                            {loadingMore && (
+                                <div className="flex justify-center py-5">
+                                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                                </div>
+                            )}
+
+                            {/* Pagination error */}
+                            {paginationError && (
+                                <div className="flex justify-center py-5">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => void loadMoreComments(true)}
+                                        disabled={loadingMore}
+                                    >
+                                        Try loading again
+                                    </Button>
+                                </div>
+                            )}
+
+                            {/* End of comments */}
+                            {!nextCursor && (
+                                <p className="py-5 text-center text-sm text-muted-foreground">
+                                    You've reached the end of the comments.
+                                </p>
+                            )}
+                        </div>
+                    )}
+            </div>
         </section>
     );
 }

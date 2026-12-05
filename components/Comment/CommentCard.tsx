@@ -24,6 +24,7 @@ import {
 
 import { toast } from "@/components/ui/toast";
 import { CommentResult } from "./AllCommentCard";
+import Link from "next/link";
 
 
 
@@ -158,9 +159,9 @@ export default function CommentCard({
             <article className="w-full min-w-0 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-sm transition-colors sm:p-4">
                 {/* Header */}
                 <div className="flex min-w-0 items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
+                    <Link href={`/profile/${comment.author?.id}`} className="flex min-w-0 items-center gap-3">
                         {/* Avatar */}
-                        <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-semibold text-muted-foreground sm:size-11">
+                        <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-semibold text-muted-foreground sm:size-11 border-2 border-black dark:border-white">
                             {comment.author?.avatar ? (
                                 <img
                                     src={comment.author.avatar}
@@ -182,12 +183,12 @@ export default function CommentCard({
                                 {formattedDate}
                             </p>
                         </div>
-                    </div>
+                    </Link>
 
                     {/* Owner actions */}
                     {isOwnComment && (
                         <div className="flex shrink-0 items-center gap-1">
-                            {/* <button
+                            <button
                                 type="button"
                                 onClick={() => onEdit?.(comment)}
                                 disabled={!onEdit}
@@ -196,7 +197,7 @@ export default function CommentCard({
                                 className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <Pencil className="size-4" />
-                            </button> */}
+                            </button>
 
                             <button
                                 type="button"
@@ -241,16 +242,10 @@ export default function CommentCard({
                         aria-pressed={liked}
                         className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {likePending ? (
-                            <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                            <Heart
-                                className={`size-5 transition-colors ${liked
-                                    ? "fill-red-500 text-red-500"
-                                    : ""
-                                    }`}
-                            />
-                        )}
+                        <Heart
+                            className={`size-5 transition-colors ${liked ? "fill-red-500 text-red-500" : ""
+                                }`}
+                        />
 
                         <span>{likesCount} Likes</span>
                     </button>
@@ -274,7 +269,10 @@ export default function CommentCard({
                     if (!deleting) setDeleteOpen(open);
                 }}
             >
-                <AlertDialogContent className="!bg-background text-foreground shadow-2xl">
+                <AlertDialogContent
+                    solid
+                    className="text-foreground shadow-2xl"
+                >
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             Delete this comment?
@@ -294,7 +292,7 @@ export default function CommentCard({
                         <AlertDialogAction
                             onClick={handleDelete}
                             disabled={deleting}
-                            className="bg-destructive text-white hover:bg-destructive/90"
+                            className="bg-destructive text-white hover:bg-destructive/90 bg-red-500 hover:bg-red-700"
                         >
                             {deleting ? (
                                 <>

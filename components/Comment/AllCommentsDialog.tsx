@@ -73,7 +73,7 @@ export default function AllCommentsDialog({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="comments-title"
-                className="relative z-[10000] isolate flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border !bg-white text-black shadow-2xl dark:!bg-neutral-950 dark:text-white sm:max-h-[85dvh]"
+                className="relative z-[10000] isolate flex h-[92dvh] max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border !bg-white text-black shadow-2xl dark:!bg-neutral-950 dark:text-white sm:h-[85dvh] sm:max-h-[85dvh]"
             >
                 {/* Header */}
                 <div className="shrink-0 border-b border-border px-4 py-3">
@@ -85,8 +85,8 @@ export default function AllCommentsDialog({
                     </h2>
                 </div>
 
-                {/* Scrollable comments */}
-                <div className="min-h-0 flex-1 overflow-y-auto">
+                {/* Comments content */}
+                <div className="min-h-0 flex-1">
                     <AllCommentsCard
                         contentType={contentType}
                         contentId={contentId}
